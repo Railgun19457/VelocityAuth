@@ -78,7 +78,7 @@ public final class RecoveryService {
                     .accountName(nameLower)
                     .connectionName(connectionName)
                     .ip(ip)
-                    .target(Provider.EMAIL_ID.equals(providerId) ? target : null)
+                    .target(target)
                     .data(Map.of("account_id", Long.toString(account.id())))
                     .onDispatch(onDispatch)
                     .build();

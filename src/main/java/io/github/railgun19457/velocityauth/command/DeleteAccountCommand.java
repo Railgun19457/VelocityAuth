@@ -55,7 +55,7 @@ public final class DeleteAccountCommand extends PlayerCommandSupport {
             return;
         }
         String providerId = provider.id();
-        String target = provider.email() ? chosen.identifier() : null;
+        String target = chosen.identifier();
 
         long accountId = account.id();
         String accountName = account.name();
@@ -71,7 +71,7 @@ public final class DeleteAccountCommand extends PlayerCommandSupport {
                 .ip(ip)
                 .target(target)
                 .data(Map.of("account_id", Long.toString(accountId)))
-                .onDispatch(VerificationPrompts.dispatchHandler(plugin, player, target,
+                .onDispatch(VerificationPrompts.dispatchHandler(plugin, player, provider.email() ? target : null,
                         VerificationPurpose.DELETE_ACCOUNT))
                 .build());
         if (!start.accepted()) {

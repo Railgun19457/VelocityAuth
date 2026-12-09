@@ -64,7 +64,7 @@ public final class UnbindCommand extends PlayerCommandSupport {
                 .accountName(account.nameLower())
                 .connectionName(identityOf(player).identifier())
                 .ip(ip)
-                .target(email ? target : null)
+                .target(target)
                 .data(Map.of("account_id", Long.toString(account.id()), "provider", providerId))
                 .onDispatch(VerificationPrompts.dispatchHandler(plugin, player, email ? target : null,
                         VerificationPurpose.UNBIND))

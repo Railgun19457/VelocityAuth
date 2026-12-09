@@ -19,7 +19,7 @@ public final class VerificationSession {
     private final String accountName;
     private final String connectionName;
     private final String ip;
-    private final String target;                 // 邮箱地址（可空；社交渠道由 bot 回报）
+    private final String target;                 // 邮件收件人或需要验证的已绑定社交账号
     private final Map<String, String> data;
     private final long createdAt;
     private final long expiresAt;
@@ -143,11 +143,12 @@ public final class VerificationSession {
         return attempts.incrementAndGet() <= maxAttempts;
     }
 
-    /** 原子地标记结束；已被标记则返回 false（避免重复完成）。 */
-    public synchronized boolean markFinishedIfOpen() {
-        if (finished) {
+    /** 原子地结束会话并保存社交账号，上报过期或会话已结束时返回 false。 */
+    synchronized boolean markFinishedIfOpen(String subject) {
+        if (finished || (subject != null && expired())) {
             return false;
         }
+        resolvedValue = subject;
         finished = true;
         return true;
     }
@@ -155,10 +156,6 @@ public final class VerificationSession {
     /** 社交渠道完成时由 bot 回报的平台账号（未完成时为空）。 */
     public String resolvedValue() {
         return resolvedValue;
-    }
-
-    public void resolvedValue(String value) {
-        this.resolvedValue = value;
     }
 
     public long remainingSeconds() {

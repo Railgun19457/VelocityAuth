@@ -13,7 +13,7 @@ import java.util.function.Consumer;
  * @param accountName    待注册/找回的账号名（可空）
  * @param connectionName 本次连接名
  * @param ip             发起者 IP
- * @param target         目标标识（email 渠道为邮箱地址；社交渠道为空）
+ * @param target         邮件收件地址或需验证的已绑定社交账号，首次绑定社交渠道时为空
  * @param data           完成验证后要写入的数据（如已哈希的密码）
  * @param onDispatch     派发结果回调
  */

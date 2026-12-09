@@ -13,6 +13,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.slf4j.helpers.NOPLogger;
 
 import java.io.IOException;
@@ -139,6 +141,27 @@ class VerificationServiceTest {
         VerificationService.Start start = start("qq", VerificationPurpose.BIND_SOCIAL);
         assertFalse(service.onSocialMatched("qq", start.session().code(), "", "room", "x"));
         assertFalse(start.completion().isDone());
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = VerificationPurpose.class, names = {"RECOVER", "UNBIND", "DELETE_ACCOUNT"})
+    void existingAccountActionsRequireTheBoundSocialIdentity(VerificationPurpose purpose) {
+        VerificationService.Start start = service.start(VerificationRequest
+                .builder(purpose, "qq", UUID.randomUUID())
+                .accountName("alice")
+                .connectionName("conn1")
+                .ip("1.2.3.4")
+                .target("10001")
+                .build());
+        assertTrue(start.accepted());
+        String code = start.session().code();
+
+        assertFalse(service.onSocialMatched("qq", code, "10002", "123456", "tester"));
+        assertFalse(start.completion().isDone());
+        assertTrue(service.onSocialMatched("qq", code, "10001", "123456", "tester"));
+        assertTrue(start.completion().join().completed());
+        assertEquals("10001", start.session().resolvedValue());
+        assertFalse(service.onSocialMatched("qq", code, "10001", "123456", "tester"));
     }
 
     @Test

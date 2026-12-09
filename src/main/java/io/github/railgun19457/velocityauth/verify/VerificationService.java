@@ -240,7 +240,7 @@ public final class VerificationService {
     /**
      * bot 回报：社交渠道命中验证码。
      * <p>
-     * 平台策略（房间、成员、账号格式）已由 bot 侧判定；插件只做渠道无关的接受（码命中、未过期、未完成）。
+     * Bot 负责验证会话来源并解析账号标识；服务端核对渠道、有效期及已绑定账号。
      *
      * @return 是否消费了该码
      */
@@ -249,7 +249,7 @@ public final class VerificationService {
         if (session == null || session.finished() || isEmail(session.provider())) {
             return false;
         }
-        if (providerId != null && !providerId.isBlank() && !providerId.equals(session.provider())) {
+        if (!session.provider().equals(providerId)) {
             log.warn("社交验证被拒绝：上报渠道 {} 与发起渠道 {} 不一致", providerId, session.provider());
             return false;
         }
@@ -257,9 +257,16 @@ public final class VerificationService {
             log.warn("社交验证被拒绝：缺少 subject");
             return false;
         }
-        session.resolvedValue(subject);
-        finish(session, VerificationResult.Status.COMPLETED, "completed");
-        return true;
+        String identifier = subject.trim();
+        switch (session.purpose()) {
+            case RECOVER, UNBIND, DELETE_ACCOUNT -> {
+                if (!identifier.equals(session.target())) {
+                    return false;
+                }
+            }
+            default -> { }
+        }
+        return finish(session, VerificationResult.Status.COMPLETED, "completed", identifier);
     }
 
     public void cancel(UUID playerUuid) {
@@ -301,8 +308,13 @@ public final class VerificationService {
     }
 
     private void finish(VerificationSession session, VerificationResult.Status status, String reason) {
-        if (!session.markFinishedIfOpen()) {
-            return;
+        finish(session, status, reason, null);
+    }
+
+    private boolean finish(VerificationSession session, VerificationResult.Status status, String reason,
+                           String subject) {
+        if (!session.markFinishedIfOpen(subject)) {
+            return false;
         }
         byPlayer.remove(session.playerUuid(), session);
         byCode.remove(session.code(), session);
@@ -314,5 +326,6 @@ public final class VerificationService {
             VerificationResult result = new VerificationResult(status, session, reason);
             completion.completeAsync(() -> result, callbackExecutor);
         }
+        return true;
     }
 }
